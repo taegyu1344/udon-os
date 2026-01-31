@@ -1,7 +1,7 @@
 # 1. 소스 파일 검색 (wildcard 사용)
 # kernel, drivers, cpu 폴더에 있는 모든 .c 파일을 찾습니다.
 C_SOURCES = $(wildcard kernel/*.c drivers/*.c cpu/*.c)
-HEADERS = $(wildcard kernel/*.h drivers/*.h cpu/*.h)
+HEADERS = $(wildcard include/*.h kernel/*.h drivers/*.h cpu/*.h)
 
 # 2. 오브젝트 파일 리스트 생성
 # .c 파일을 .o로 바꿉니다.
@@ -10,8 +10,8 @@ OBJ = $(C_SOURCES:.c=.o)
 # 3. 컴파일러/링커 설정
 CC = gcc
 GDB = gdb
-# -m32: 32비트 모드 강제 (64비트 OS에서 개발 시 필수)
-CFLAGS = -g -m32 -ffreestanding -fno-pie -fno-stack-protector
+# -m32: 32비트 모드 강제 (64비트 OS에서 개발 시 필수) -Iinclude: 이제 #include "types.h"라고만 써도 include 폴더에서 찾아옴
+CFLAGS = -g -m32 -ffreestanding -fno-pie -fno-stack-protector -Iinclude
 # 링커도 32비트 모드로
 LDFLAGS = -m elf_i386 
 

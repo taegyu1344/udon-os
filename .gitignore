@@ -6,6 +6,8 @@
 *.img
 *.iso
 *.elf
+*.dis
+kernel.map
 
 # 가상환경 및 도구 설정
 venv/
