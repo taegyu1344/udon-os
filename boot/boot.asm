@@ -26,7 +26,7 @@ load_kernel:
     call print_string
 
     mov bx, 0x1000      ; 저장할 위치
-    mov dh, 15          ; 읽을 섹터 수 (넉넉하게 1개)
+    mov dh, 50          ; 읽을 섹터 수 (넉넉하게 50개)
     mov dl, [BOOT_DRIVE]; 드라이브 번호
     
     mov ah, 0x02        ; BIOS 읽기
