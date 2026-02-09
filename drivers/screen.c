@@ -1,9 +1,5 @@
-// kernel.c
+#include "../include/screen.h"
 
-// ❌ (삭제) 전역 변수 제거
-// char* video_memory = (char*) 0xb8000;
-
-// ✅ (추가) 매크로 상수로 변경 (이건 메모리 공간을 차지하지 않음!)
 #define VIDEO_MEMORY ((volatile char*) 0xb8000)
 
 void clear_screen() {
@@ -25,9 +21,4 @@ void print_string(char* string, int x, int y, char color) {
         VIDEO_MEMORY[offset + 1] = color;
         i++;
     }
-}
-
-void main() {
-    clear_screen();
-    print_string("Fixed Global Issue!", 0, 0, 0x02);
 }
