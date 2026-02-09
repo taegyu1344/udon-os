@@ -1,6 +1,28 @@
 [bits 32]
+
+; 에러 코드가 없는 ISR 전용 매크로
+%macro ISR_NOERRCODE 1
+global isr%1
+isr%1:
+    cli
+    push byte 0
+    push byte %1
+    jmp isr_common_stub
+%endmacro
+
+; 에러 코드가 있는 ISR 전용 매크로
+%macro ISR_ERRCODE 1
+global isr%1
+isr%1:
+    cli                 ; 인터럽트 비활성화
+    ; CPU가 이미 에러 코드를 push했음
+    push byte %1        ; 인터럽트 번호
+    jmp isr_common_stub
+%endmacro
+
 [extern main]       ; C언어 커널의 main 함수 위치를 가져옴
 [extern irq_handler]
+[extern isr_handler]
 [global _start]     ; 링커가 진입점을 알 수 있게 라벨 정의 (선택사항이지만 추천)
 
 _start:
@@ -42,21 +64,6 @@ load_idt:
     lidt [eax]          ; [핵심] CPU의 IDTR 레지스터에 테이블 주소를 등록
     ret                 ; 다시 C언어(init_gdt 함수)로 복귀
 
-
-
-; [추가] C언어 핸들러 함수 가져오기
-[extern isr_handler]
-
-; --------------------------------------------
-; 0번 인터럽트 (Divide by Zero) 전용 핸들러
-; --------------------------------------------
-[global isr0]
-isr0:
-    cli                 ; 처리 중엔 다른 인터럽트 금지
-    push byte 0         ; 에러 코드가 없는 예외라 0을 임의로 넣음 (Dummy)
-    push byte 0         ; 인터럽트 번호 "0"번
-    jmp isr_common_stub ; 공통 처리 루틴으로 이동
-
 ; --------------------------------------------
 ; 공통 처리 루틴 (모든 ISR이 여기를 거침)
 ; --------------------------------------------
@@ -85,6 +92,57 @@ isr_common_stub:
     sti                 ; 인터럽트 다시 허용
     iret                ; 인터럽트 종료! (원래 위치로 복귀)
 
+; ============================================
+; CPU 예외 핸들러 (ISR 0~31)
+; ============================================
+
+; 0~7: 에러 코드 없음
+ISR_NOERRCODE 0     ; Divide by Zero
+ISR_NOERRCODE 1     ; Debug
+ISR_NOERRCODE 2     ; Non-Maskable Interrupt
+ISR_NOERRCODE 3     ; Breakpoint
+ISR_NOERRCODE 4     ; Overflow
+ISR_NOERRCODE 5     ; Bound Range Exceeded
+ISR_NOERRCODE 6     ; Invalid Opcode
+ISR_NOERRCODE 7     ; Device Not Available
+
+; 8: 에러 코드 있음
+ISR_ERRCODE 8       ; Double Fault
+
+; 9: 에러 코드 없음
+ISR_NOERRCODE 9     ; Coprocessor Segment Overrun
+
+; 10~14: 에러 코드 있음
+ISR_ERRCODE 10      ; Invalid TSS
+ISR_ERRCODE 11      ; Segment Not Present
+ISR_ERRCODE 12      ; Stack-Segment Fault
+ISR_ERRCODE 13      ; General Protection Fault
+ISR_ERRCODE 14      ; Page Fault
+
+; 15~16: 에러 코드 없음
+ISR_NOERRCODE 15    ; Reserved
+ISR_NOERRCODE 16    ; x87 FPU Error
+
+; 17: 에러 코드 있음
+ISR_ERRCODE 17      ; Alignment Check
+
+; 18~31: 에러 코드 없음
+ISR_NOERRCODE 18    ; Machine Check
+ISR_NOERRCODE 19    ; SIMD Floating-Point Exception
+ISR_NOERRCODE 20    ; Virtualization Exception
+ISR_NOERRCODE 21    ; Reserved
+ISR_NOERRCODE 22    ; Reserved
+ISR_NOERRCODE 23    ; Reserved
+ISR_NOERRCODE 24    ; Reserved
+ISR_NOERRCODE 25    ; Reserved
+ISR_NOERRCODE 26    ; Reserved
+ISR_NOERRCODE 27    ; Reserved
+ISR_NOERRCODE 28    ; Reserved
+ISR_NOERRCODE 29    ; Reserved
+ISR_NOERRCODE 30    ; Reserved
+ISR_NOERRCODE 31    ; Reserved
+
+
 ; [추가] 타이머 인터럽트 (IRQ 0 -> Int 32)
 global irq0
 irq0:
@@ -100,6 +158,105 @@ irq1:
     push byte 0          ; 에러 코드 없음
     push byte 33         ; 인터럽트 번호 33번 (키보드)
     jmp irq_common_stub
+
+global irq2
+irq2:
+    cli
+    push byte 0
+    push byte 34
+    jmp irq_common_stub
+
+global irq3
+irq3:
+    cli
+    push byte 0
+    push byte 35
+    jmp irq_common_stub
+
+global irq4
+irq4:
+    cli
+    push byte 0
+    push byte 36
+    jmp irq_common_stub
+
+global irq5
+irq5:
+    cli
+    push byte 0
+    push byte 37
+    jmp irq_common_stub
+
+global irq6
+irq6:
+    cli
+    push byte 0
+    push byte 38
+    jmp irq_common_stub
+
+global irq7
+irq7:
+    cli
+    push byte 0
+    push byte 39    ; Spurious IRQ (Master)
+    jmp irq_common_stub
+
+global irq8
+irq8:
+    cli
+    push byte 0
+    push byte 40
+    jmp irq_common_stub
+
+global irq9
+irq9:
+    cli
+    push byte 0
+    push byte 41
+    jmp irq_common_stub
+
+global irq10
+irq10:
+    cli
+    push byte 0
+    push byte 42
+    jmp irq_common_stub
+
+global irq11
+irq11:
+    cli
+    push byte 0
+    push byte 43
+    jmp irq_common_stub
+
+global irq12
+irq12:
+    cli
+    push byte 0
+    push byte 44
+    jmp irq_common_stub
+
+global irq13
+irq13:
+    cli
+    push byte 0
+    push byte 45
+    jmp irq_common_stub
+
+global irq14
+irq14:
+    cli
+    push byte 0
+    push byte 46
+    jmp irq_common_stub
+
+global irq15
+irq15:
+    cli
+    push byte 0
+    push byte 47    ; Spurious IRQ (Slave)
+    jmp irq_common_stub
+
 
 ; [추가] IRQ 공통 처리 루틴 (ISR이랑 거의 비슷한데 함수 이름만 다름)
 irq_common_stub:

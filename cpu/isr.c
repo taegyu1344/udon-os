@@ -9,6 +9,41 @@
 #define PIC2_COMMAND 0xA0
 #define PIC2_DATA 0xA1
 
+const char* exception_messages[] = {
+    "Division By Zero",
+    "Debug",
+    "Non Maskable Interrupt",
+    "Breakpoint",
+    "Into Detected Overflow",
+    "Out of Bounds",
+    "Invalid Opcode",
+    "No Coprocessor",
+    "Double Fault",
+    "Coprocessor Segment Overrun",
+    "Bad TSS",
+    "Segment Not Present",
+    "Stack Fault",
+    "General Protection Fault",
+    "Page Fault",
+    "Unknown Interrupt",
+    "Coprocessor Fault",
+    "Alignment Check",
+    "Machine Check",
+    "SIMD Floating-Point Exception",
+    "Virtualization Exception",
+    "Reserved",
+    "Reserved",
+    "Reserved",
+    "Reserved",
+    "Reserved",
+    "Reserved",
+    "Reserved",
+    "Reserved",
+    "Reserved",
+    "Reserved",
+    "Reserved"
+};
+
 // 간단한 키 배열 (QWERTY 일부)
 char key_map[128] = {
     0, 27, '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', '\b',
@@ -76,20 +111,51 @@ void pic_remap() {
 
 // [핵심] 모든 인터럽트가 모이는 곳
 void isr_handler(registers_t regs) {
-    // 인터럽트 번호(int_no)가 0이면 'Divide by Zero'
-    if (regs.int_no == 0) {
-        print_string("EXCEPTION: Divide by Zero!", 0, 0, 0x04); // 빨간색(0x04)
-    } else {
-        print_string("UNKNOWN INTERRUPT", 0, 0, 0x04);
-    }
+    // 예외 메시지 출력
+    print_string("EXCEPTION: ", 0, 0, 0x4F);
+    print_string(exception_messages[regs.int_no], 11, 0, 0x4F);
     
-    // 여기서 무한 루프를 돌려서 시스템을 멈춥니다. (일종의 블루스크린)
-    // 이거 없으면 다음 명령어를 실행하려다 또 에러나서 무한 재부팅 됨
-    for(;;); 
+    // 에러 코드 출력
+    char buf[10];
+    int_to_ascii(regs.err_code, buf);
+    print_string(" [Error: ", 0, 1, 0x4F);
+    print_string(buf, 9, 1, 0x4F);
+    print_string(" ] ", 9 + 1, 1, 0x4F);
+    
+    // 시스템 정지
+    for(;;);
 }
 
 // [추가] IRQ 핸들러 (하드웨어 인터럽트 전용)
 void irq_handler(registers_t regs) {
+
+    // IRQ 7 (INT 39) - Master PIC Spurious
+    if (regs.int_no == 39) {
+        // ISR 레지스터 읽기 (0x0B = Read ISR 명령)
+        port_byte_out(PIC1_COMMAND, 0x0B);
+        uint8_t isr = port_byte_in(PIC1_COMMAND);
+        
+        // IRQ 7 비트(0x80)가 0이면 Spurious
+        if (!(isr & 0x80)) {
+            // EOI를 보내지 않고 리턴!
+            return;
+        }
+    }
+    
+    // IRQ 15 (INT 47) - Slave PIC Spurious
+    if (regs.int_no == 47) {
+        // Slave PIC의 ISR 읽기
+        port_byte_out(PIC2_COMMAND, 0x0B);
+        uint8_t isr = port_byte_in(PIC2_COMMAND);
+        
+        // IRQ 15 비트(0x80)가 0이면 Spurious
+        if (!(isr & 0x80)) {
+            // Slave는 Spurious여도 Master에게는 EOI 전송!
+            port_byte_out(PIC1_COMMAND, 0x20);
+            return;
+        }
+    }
+
     // 32번 = 타이머 (IRQ 0)
     if (regs.int_no == 32) {
         // 무시
