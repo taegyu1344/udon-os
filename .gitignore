@@ -13,3 +13,5 @@ kernel.map
 venv/
 __pycache__/
 .vscode/
+.DS_Store
+include/.DS_Store
